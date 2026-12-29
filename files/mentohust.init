@@ -1,0 +1,48 @@
+#!/bin/sh /etc/rc.common
+# menhust-plus procd service.
+
+START=200
+STOP=10
+USE_PROCD=1
+
+start_service()
+{
+	local enabled
+	enabled=$(uci -q get mentohust.@option[0].enable)
+	mkdir -p /tmp/mentohust
+
+	if [ "$enabled" != "1" ]; then
+		printf '[%s] 服务未启用（mentohust.@option[0].enable=%s）\n' \
+			"$(date '+%F %T')" "${enabled:-未设置}" \
+			>>/tmp/mentohust/launcher.log
+		return 0
+	fi
+
+	printf '\n[%s] 启动 menhust-plus procd 实例\n' "$(date '+%F %T')" \
+		>>/tmp/mentohust/launcher.log
+	procd_open_instance
+	procd_set_param command /usr/bin/mentohust-service.sh
+	# Restart an unexpectedly exited authenticator, but stop retrying after five
+	# rapid failures so a bad configuration cannot form an endless busy loop.
+	procd_set_param respawn 3600 5 5
+	procd_set_param term_timeout 5
+	procd_close_instance
+}
+
+stop_service()
+{
+	# Ask each running interface instance to send EAPOL-Logoff before procd
+	# terminates it.  Missing pid files are normal while waiting for WAN/link.
+	local file ifname
+	for file in /var/run/mentohust-*.pid; do
+		[ -e "$file" ] || continue
+		ifname="${file##*/mentohust-}"
+		ifname="${ifname%.pid}"
+		/usr/sbin/mentohust -n"$ifname" -u123 -p456 -k 2>/dev/null
+	done
+}
+
+service_triggers()
+{
+	procd_add_reload_trigger mentohust
+}

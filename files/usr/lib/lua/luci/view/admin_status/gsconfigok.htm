@@ -1,0 +1,63 @@
+<%#
+LuCI - Lua Configuration Interface
+Modified 2026-12-29 for menhust-plus (Chinese UI labels).
+Copyright 2008 Steven Barth <steven@midlink.org>
+Copyright 2008 Jo-Philipp Wich <xm@leipzig.freifunk.net>
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+	http://www.apache.org/licenses/LICENSE-2.0
+
+$Id: syslog.htm 5448 2009-10-31 15:54:11Z jow $
+
+-%>
+<%+header%>
+
+<% local pcdata = require("luci.xml").pcdata %>
+
+<h2><a id="content" name="content">menhust-plus</a></h2>
+
+<fieldset class="cbi-section">
+		<br />
+		<% if success then %>
+			<strong>GSConfig 导入成功</strong>
+		<% else %>
+			<strong style="color:#c00">GSConfig 导入失败</strong>
+		<% end %>
+		<br />
+		<% if message and #message > 0 then %>
+			<pre><%=pcdata(message)%></pre>
+		<% end %>
+		<br />
+		<% if success and rows then %>
+			<h3>已解析配置</h3>
+			<table class="table cbi-section-table">
+				<% for _, row in ipairs(rows) do %>
+				<tr class="tr cbi-section-table-row">
+					<td class="td left" style="width:35%"><%=pcdata(row[1])%></td>
+					<td class="td left"><%=pcdata(row[2])%></td>
+				</tr>
+				<% end %>
+			</table>
+		<% end %>
+		<% if success and files then %>
+			<h3>已安装校验文件</h3>
+			<table class="table cbi-section-table">
+				<% for _, item in ipairs(files) do %>
+				<tr class="tr cbi-section-table-row">
+					<td class="td left"><%=pcdata(item[1])%></td>
+					<td class="td left"><%=item[2]%> 字节</td>
+				</tr>
+				<% end %>
+			</table>
+		<% end %>
+		
+</fieldset>
+
+<div class="cbi-page-actions right">
+	<a class="cbi-button cbi-button-reset"
+		href="<%=pcdata(require("luci.dispatcher").build_url("admin", "services", "mentohust", "config"))%>">确定</a>
+</div>
+<%+footer%>

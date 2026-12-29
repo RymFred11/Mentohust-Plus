@@ -1,0 +1,34 @@
+<%#
+LuCI - Lua Configuration Interface
+Copyright 2008 Steven Barth <steven@midlink.org>
+Copyright 2008 Jo-Philipp Wich <xm@leipzig.freifunk.net>
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+	http://www.apache.org/licenses/LICENSE-2.0
+
+$Id: syslog.htm 5448 2009-10-31 15:54:11Z jow $
+
+-%>
+<%+header%>
+
+<%
+	local pcdata = require("luci.xml").pcdata
+	local dispatcher = require("luci.dispatcher")
+	local log_url = dispatcher.build_url("admin", "services", "rjlog")
+	local clear_url = dispatcher.build_url("admin", "services", "deleterjlog")
+	local _, lines = (syslog or ""):gsub("\n", "\n")
+	local rows = math.max(12, math.min(lines + 2, 40))
+%>
+
+<h2><a id="content" name="content">后端运行日志</a></h2>
+<div class="cbi-page-actions">
+	<a class="cbi-button cbi-button-apply" href="<%=pcdata(log_url)%>">刷新</a>
+	<a class="cbi-button cbi-button-reset" href="<%=pcdata(clear_url)%>">清空日志</a>
+</div>
+<div id="content_syslog">
+<textarea readonly="readonly" wrap="off" rows="<%=rows%>" id="syslog" style="width:100%"><%=pcdata(syslog or "")%></textarea>
+</div>
+<%+footer%>

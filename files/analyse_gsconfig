@@ -1,0 +1,87 @@
+#!/bin/sh
+# Import GSConfig.tar.gz using the layout exported by the GSWIFI client.
+
+umask 077
+ARCHIVE=/tmp/GSConfig.tar.gz
+MDIR=/etc/mentohust
+WORK=
+LIST=/tmp/gsconfig-files.$$
+TARFILE=/tmp/GSConfig.$$.tar
+
+fail()
+{
+	echo "GSConfig：$*" >&2
+	exit 1
+}
+
+cleanup()
+{
+	[ -n "$WORK" ] && [ -d "$WORK" ] && rm -rf "$WORK"
+	rm -f "$ARCHIVE" "$ARCHIVE.upload" "$LIST" "$TARFILE"
+}
+trap cleanup EXIT INT TERM
+
+[ -s "$ARCHIVE" ] || fail "未收到上传文件"
+
+# GSConfig uses a legacy uppercase "Ustar" header which GNU tar and the old
+# GSWIFI BusyBox accepted, but current BusyBox rejects as "invalid tar magic".
+# Decompress first, then use our safe extractor.  It understands the legacy
+# header and does not depend on the target BusyBox tar implementation.  There
+# is deliberately no fixed size or file hash check: GSConfig contents differ
+# between users and campuses.
+gzip -dc "$ARCHIVE" >"$TARFILE" 2>/dev/null \
+	|| fail "gzip 数据无效或上传被截断"
+WORK=$(mktemp -d /tmp/gsconfig.XXXXXX) || fail "无法创建临时目录"
+/usr/bin/gsconfig-tarfix "$TARFILE" "$WORK" 2>"$LIST" \
+	|| fail "tar 归档无效：$(cat "$LIST")"
+rm -f "$LIST"
+
+SRC="$WORK/etc/config"
+[ -f "$SRC/mentohust" ] || fail "压缩包缺少 etc/config/mentohust"
+[ -f "$SRC/network" ] || fail "压缩包缺少 etc/config/network"
+uci -q -c "$SRC" get mentohust.wan.AuthType >/dev/null \
+	|| fail "mentohust.wan 配置节无效"
+
+mkdir -p "$MDIR" || fail "无法创建 $MDIR"
+
+# WAN network settings.
+for key in macaddr proto ipaddr netmask gateway dns; do
+	val=$(uci -q -c "$SRC" get "network.wan.$key" 2>/dev/null)
+	[ -n "$val" ] && uci set "network.wan.$key=$val"
+done
+
+# Master enable switch.
+val=$(uci -q -c "$SRC" get "mentohust.@option[0].enable" 2>/dev/null)
+[ -n "$val" ] && uci set "mentohust.@option[0].enable=$val"
+
+# Authentication settings.  Keep NetNic from the router itself; the exported
+# archive always calls it 'wan'.  MaxFail=0 matches the r1116 importer.
+for key in \
+	Username Password DataFile AuthType PortalIP StartMode PktType \
+	UploadVer UploadIP Dr8021x UsePlainTextPass DhcpMode UseStaticDhcp \
+	IP Mask Gateway ForceGatewayMAC GatewayMAC GateMAC DNS PingHost \
+	Timeout EchoInterval RestartWait DaemonMode Version RjCkVersion ; do
+	val=$(uci -q -c "$SRC" get "mentohust.wan.$key" 2>/dev/null)
+	[ -n "$val" ] && uci set "mentohust.@mentohust[0].$key=$val"
+done
+uci set mentohust.@mentohust[0].MaxFail=0
+
+# Client-check files.  Do not follow symlinks supplied by an archive.
+for f in 8021x.exe W32N55.dll SuConfig.dat DataPackA.mpf DataPackB.mpf \
+	iNode.vif DrAuthSvr.dll inode-gs.dat ruijie-gs.dat; do
+	source_file="$WORK/etc/mentohust/$f"
+	if [ -f "$source_file" ] && [ ! -L "$source_file" ]; then
+		cp -f "$source_file" "$MDIR/$f" || fail "无法安装 $f"
+	fi
+done
+
+[ -s "$MDIR/DataPackA.mpf" ] || fail "压缩包缺少 DataPackA.mpf"
+
+uci commit network || fail "无法保存网络配置"
+uci commit mentohust || fail "无法保存 menhust-plus 配置"
+sync
+ifup wan >/dev/null 2>&1
+/etc/init.d/mentohust restart >/dev/null 2>&1
+
+echo "GSConfig 导入完成：配置和客户端校验文件已安装。"
+exit 0

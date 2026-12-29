@@ -1,0 +1,13 @@
+#!/bin/sh
+# Register mentohust with ucitrack and ensure the data directory exists.
+mkdir -p /etc/mentohust
+
+uci -q batch <<-EOF >/dev/null
+	delete ucitrack.@mentohust[-1]
+	add ucitrack mentohust
+	set ucitrack.@mentohust[-1].init=mentohust
+	commit ucitrack
+EOF
+
+rm -f /tmp/luci-indexcache
+exit 0

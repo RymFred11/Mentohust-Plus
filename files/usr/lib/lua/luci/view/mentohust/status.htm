@@ -1,0 +1,68 @@
+<%+header%>
+
+<%
+	local pcdata = require("luci.xml").pcdata
+	local dispatcher = require("luci.dispatcher")
+	local data_url = dispatcher.build_url("admin", "services", "mentohust", "status_data")
+	local clear_url = dispatcher.build_url("admin", "services", "mentohust", "clear_log")
+	status = status or {}
+%>
+
+<h2>校园网认证 - 运行状态与日志</h2>
+
+<fieldset class="cbi-section">
+	<legend>后端程序运行情况</legend>
+	<table class="table cbi-section-table">
+		<tr class="tr"><td class="td left" style="width:35%">配置启用</td><td class="td left" id="mh-enabled"><%=status.enabled and "是" or "否"%></td></tr>
+		<tr class="tr"><td class="td left">procd 实例</td><td class="td left" id="mh-procd"><%=status.procd_running and ("运行中（PID " .. (status.procd_pid or "-") .. "）") or "未运行"%></td></tr>
+		<tr class="tr"><td class="td left">认证后端</td><td class="td left" id="mh-process"><%=status.processes or "未发现"%></td></tr>
+		<tr class="tr"><td class="td left">逻辑接口</td><td class="td left" id="mh-logical"><%=status.logical_iface or "wan"%></td></tr>
+		<tr class="tr"><td class="td left">实际网卡</td><td class="td left" id="mh-actual"><%=status.actual_iface or "-"%></td></tr>
+		<tr class="tr"><td class="td left">认证状态</td><td class="td left" id="mh-auth"><%=status.authenticated and "已认证" or "未认证"%></td></tr>
+		<tr class="tr"><td class="td left">当前阶段</td><td class="td left" id="mh-phase"><%=status.phase or "-"%></td></tr>
+	</table>
+</fieldset>
+
+<fieldset class="cbi-section">
+	<legend>后端日志</legend>
+	<div class="cbi-page-actions">
+		<input class="cbi-button cbi-button-apply" type="button" value="立即刷新" onclick="return mh_refresh();" />
+		<a class="cbi-button cbi-button-reset" href="<%=pcdata(clear_url)%>">清空日志</a>
+	</div>
+	<textarea id="mh-log" readonly="readonly" wrap="off" rows="28" style="width:100%"><%=pcdata(status.log or "")%></textarea>
+	<div class="cbi-value-description">页面每 3 秒自动刷新。日志保存在 /tmp/mentohust/，路由器重启后会清空。</div>
+</fieldset>
+
+<script type="text/javascript">//<![CDATA[
+function mh_text(id, value) {
+	var element = document.getElementById(id);
+	if (element)
+		element.textContent = value == null ? '-' : value;
+}
+
+function mh_update(data) {
+	if (!data) return;
+	mh_text('mh-enabled', data.enabled ? '是' : '否');
+	mh_text('mh-procd', data.procd_running ? ('运行中（PID ' + (data.procd_pid || '-') + '）') : '未运行');
+	mh_text('mh-process', data.processes || '未发现');
+	mh_text('mh-logical', data.logical_iface || 'wan');
+	mh_text('mh-actual', data.actual_iface || '-');
+	mh_text('mh-auth', data.authenticated ? '已认证' : '未认证');
+	mh_text('mh-phase', data.phase || '-');
+	var log = document.getElementById('mh-log');
+	if (log) {
+		var atBottom = (log.scrollHeight - log.scrollTop - log.clientHeight) < 24;
+		log.value = data.log || '';
+		if (atBottom) log.scrollTop = log.scrollHeight;
+	}
+}
+
+function mh_refresh() {
+	XHR.get('<%=pcdata(data_url)%>', null, function(x, data) { mh_update(data); });
+	return false;
+}
+
+XHR.poll(3, '<%=pcdata(data_url)%>', null, function(x, data) { mh_update(data); });
+//]]></script>
+
+<%+footer%>

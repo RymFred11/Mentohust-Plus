@@ -1,0 +1,22 @@
+#!/bin/sh
+# Renew the DHCP lease on a logical interface (rebuilt from GSWIFI r1116).
+. /lib/functions/network.sh
+
+iface=$1
+[ -z "$iface" ] && exit 0
+
+ifname=$(uci -q -p /var/state get "network.$iface.ifname")
+[ -z "$ifname" ] && network_get_device ifname "$iface" 2>/dev/null
+
+pid=$(cat "/var/run/udhcpc-$ifname.pid" 2>/dev/null)
+[ -n "$pid" ] && {
+	kill -USR2 "$pid"
+	sleep 1
+	while true; do
+		network_flush_cache
+		network_get_ipaddr wanip "$iface"
+		[ -z "$wanip" ] && break
+		sleep 1
+	done
+	kill -USR1 "$pid"
+}
