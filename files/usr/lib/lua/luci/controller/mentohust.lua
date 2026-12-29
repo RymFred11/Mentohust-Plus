@@ -1,4 +1,5 @@
 -- Reconstructed from Lua 5.1/LNUM bytecode in r1116.
+-- Separately licensable original UI contributions only: see LICENSES/LuCI.md.
 -- Repeated deletion functions have been factored into one helper; behaviour and
 -- endpoint names match the bytecode.
 module("luci.controller.mentohust", package.seeall)

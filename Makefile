@@ -10,11 +10,12 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=menhust-plus
 PKG_VERSION:=4.0.0
-PKG_RELEASE:=10
+PKG_RELEASE:=11
 PKG_BUILD_DIR:=$(BUILD_DIR)/$(PKG_NAME)-$(PKG_VERSION)
 
-PKG_LICENSE:=GPL-3.0-or-later
-PKG_LICENSE_FILES:=LICENSE
+# Separate terms by component. See LICENSES/LuCI.md for the scope of PolyForm.
+PKG_LICENSE:=GPL-3.0-or-later Apache-2.0 PolyForm-Noncommercial-1.0.0
+PKG_LICENSE_FILES:=LICENSE LICENSES/Apache-2.0.txt LICENSES/PolyForm-Noncommercial-1.0.0.txt LICENSES/LuCI.md
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -37,8 +38,9 @@ define Package/menhust-plus/conffiles
 endef
 
 define Build/Prepare
-	mkdir -p $(PKG_BUILD_DIR)
+	mkdir -p $(PKG_BUILD_DIR)/LICENSES
 	$(CP) ./src/*.c ./src/*.h ./LICENSE $(PKG_BUILD_DIR)/
+	$(CP) ./LICENSES/* $(PKG_BUILD_DIR)/LICENSES/
 endef
 
 define Build/Compile
@@ -74,6 +76,10 @@ define Build/Compile
 endef
 
 define Package/menhust-plus/install
+	$(INSTALL_DIR) $(1)/usr/share/licenses/$(PKG_NAME)/LICENSES
+	$(INSTALL_DATA) ./LICENSE $(1)/usr/share/licenses/$(PKG_NAME)/
+	$(INSTALL_DATA) ./LICENSES/* $(1)/usr/share/licenses/$(PKG_NAME)/LICENSES/
+
 	$(INSTALL_DIR) $(1)/usr/sbin
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/mentohust $(1)/usr/sbin/mentohust
 

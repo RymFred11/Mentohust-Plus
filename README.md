@@ -68,4 +68,5 @@ tail -n 50 /tmp/mentohust/launcher.log
 
 ## 许可
 
-项目的许可声明和第三方代码说明见 [LICENSE](LICENSE) 。
+- **LuCI 界面**　项目有权单独授权的原创界面内容采用 [PolyForm Noncommercial 1.0.0](LICENSES/PolyForm-Noncommercial-1.0.0.txt)。除许可明确允许的情形外，未经另行授权，禁止将这些内容用于商业销售、付费固件或商业预装。详见 [LuCI 许可范围](LICENSES/LuCI.md)。
+- **C 客户端**　沿用 [GPL-3.0-or-later](LICENSE)。LuCI 的非商业限制不适用于客户端，第三方代码保留各自的许可和版权声明。

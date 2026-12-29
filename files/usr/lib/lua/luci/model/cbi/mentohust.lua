@@ -1,4 +1,5 @@
 -- Reconstructed from Lua 5.1/LNUM bytecode in r1116.
+-- Separately licensable original UI contributions only: see LICENSES/LuCI.md.
 -- The original generated roughly 700 VM instructions by appending each HTML
 -- fragment separately. This version factors that repetition into upload_row().
 require("luci.tools.webadmin")
