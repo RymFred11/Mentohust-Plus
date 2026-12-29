@@ -1,0 +1,17 @@
+*.o
+*.ipk
+*.apk
+/src/mentohust
+/src/gsconfig-tarfix
+/tests/test_datapack
+/tests/test_client_files
+/tests/test_ruijie_check
+*.tar.gz
+*.pcap
+*.pcapng
+*.log
+*.exe
+*.dll
+*.mpf
+*.vif
+*.dat
