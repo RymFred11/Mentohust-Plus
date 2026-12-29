@@ -1,6 +1,8 @@
 # menhust-plus
 
-面向 OpenWrt 和 ImmortalWrt 的校园网认证客户端。一个软件包内置改进版 MentoHUST C 客户端和中文 LuCI 管理界面，支持锐捷 802.1X 和 H3C Portal v2.0。已有 GSConfig 格式的锐捷配置可在 LuCI 中**一键导入**。
+面向 OpenWrt 和 ImmortalWrt 的校园网认证客户端。一个软件包内置改进版 MentoHUST C 客户端和中文 LuCI 管理界面，支持锐捷 802.1X 和 H3C Portal v2.0。支持GSWIFi锐捷配置一键导入。已有 GSConfig 格式的锐捷配置可在 LuCI 中**一键导入**。
+
+https://gsxyw.lanzouy.com/i8aZ41bsshqh
 
 ## 功能
 
